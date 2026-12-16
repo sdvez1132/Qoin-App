@@ -1,0 +1,47 @@
+appId: com.qoinwealth.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: Welcome to Qoin Wealth
+- tapOn:
+    text: Parent name
+- inputText: Runtime Shadow Test
+- hideKeyboard
+- tapOn: Continue
+- assertVisible: Create a parent PIN
+- tapOn:
+    id: "1"
+- tapOn:
+    id: "2"
+- tapOn:
+    id: "3"
+- tapOn:
+    id: "4"
+- assertVisible: Confirm your PIN
+- tapOn:
+    id: "1"
+- tapOn:
+    id: "2"
+- tapOn:
+    id: "3"
+- tapOn:
+    id: "4"
+- assertVisible: Family Dashboard
+- openLink: qoinwealth://learn
+- assertVisible: Lessons
+- openLink: qoinwealth://chores
+- assertVisible: Tasks
+- openLink: qoinwealth://family
+- assertVisible: Family
+- openLink: qoinwealth://shadow-regression
+- assertVisible:
+    id: scroll-shadow-screen
+- assertVisible:
+    id: scroll-shadow-card-top
+- scrollUntilVisible:
+    element:
+      id: scroll-shadow-card-bottom
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: scroll-shadow-card-bottom

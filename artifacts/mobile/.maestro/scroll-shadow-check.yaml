@@ -1,0 +1,19 @@
+appId: com.qoinwealth.app
+---
+- launchApp:
+    clearState: false
+- openLink:
+    link: qoinwealth://shadow-regression
+- assertVisible:
+    id: scroll-shadow-screen
+- assertVisible:
+    id: scroll-shadow-card-top
+- takeScreenshot: scroll-shadow-top-edge
+- scrollUntilVisible:
+    element:
+      id: scroll-shadow-card-bottom
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: scroll-shadow-card-bottom
+- takeScreenshot: scroll-shadow-bottom-edge

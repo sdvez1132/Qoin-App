@@ -1,0 +1,293 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication and session management
+  - name: lessons
+    description: AI lesson generation
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /auth/rc-session:
+    post:
+      operationId: createRcSession
+      tags: [auth]
+      summary: Issue a server-signed session token
+      description: >
+        Verifies the caller's RevenueCat entitlement server-side and returns a
+        short-lived HMAC-signed session token. The token embeds the verified
+        rcAppUserId and subscription tier. Clients must include this token in
+        subsequent AI generation requests. Requires the static bearer API key.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRcSessionBody"
+      responses:
+        "200":
+          description: Session token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcSessionResponse"
+        "400":
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: No active AI lesson entitlement for the provided RevenueCat App User ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many session requests (IP or per-account rate limit)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /lessons/generate:
+    post:
+      operationId: generateLesson
+      tags: [lessons]
+      summary: Generate a personal finance lesson
+      description: >
+        Uses an AI model to produce a kid-friendly finance lesson at the
+        requested level. Requires both the static bearer API key and a valid
+        server-issued session token (obtained from POST /auth/rc-session).
+        The session token proves the caller has an active subscription as
+        verified server-side against RevenueCat.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateLessonBody"
+      responses:
+        "200":
+          description: Generated lesson
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedLesson"
+        "401":
+          description: Missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Session token missing, invalid, or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Rate limit or per-child daily cap exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: AI generation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service not configured or daily generation cap reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Static API key issued to authorized mobile clients. Pass as
+        `Authorization: Bearer <key>`. For lesson generation, also include a
+        server-signed session token in the request body (see POST /auth/rc-session).
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+    CreateRcSessionBody:
+      type: object
+      properties:
+        rcAppUserId:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: RevenueCat App User ID of the caller.
+      required:
+        - rcAppUserId
+    RcSessionResponse:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+          description: Short-lived HMAC-signed token embedding the verified rcAppUserId and tier.
+        tier:
+          type: string
+          enum: [family, unlimited]
+          description: The verified subscription tier.
+        expiresInSeconds:
+          type: integer
+          description: TTL of the session token in seconds.
+      required:
+        - sessionToken
+        - tier
+        - expiresInSeconds
+    GenerateLessonBody:
+      type: object
+      properties:
+        sessionToken:
+          type: string
+          description: Server-issued session token from POST /auth/rc-session proving active subscription.
+        childName:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: First name of the child the lesson is for.
+        childAge:
+          type: integer
+          minimum: 4
+          maximum: 17
+          description: Approximate age of the child in years.
+        level:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Curriculum level (1=basic coins, 5=budgeting and investing basics).
+        completedTitles:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+          description: Titles of lessons the child has already completed; the AI should pick a fresh topic.
+        childId:
+          type: string
+          maxLength: 64
+          description: Stable identifier for the child, used for per-child rate limiting.
+      required:
+        - sessionToken
+        - childName
+        - childAge
+        - level
+    QuizQuestion:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 4
+        options:
+          type: array
+          minItems: 3
+          maxItems: 4
+          items:
+            type: string
+            minLength: 1
+        correctIndex:
+          type: integer
+          minimum: 0
+          maximum: 3
+      required:
+        - question
+        - options
+        - correctIndex
+    GeneratedLesson:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 80
+        summary:
+          type: string
+          minLength: 10
+          maxLength: 200
+        category:
+          type: string
+          minLength: 2
+          maxLength: 40
+        durationMin:
+          type: integer
+          minimum: 1
+          maximum: 15
+        suggestedRewardCents:
+          type: integer
+          minimum: 25
+          maximum: 5000
+        body:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            type: string
+            minLength: 20
+        quiz:
+          type: array
+          minItems: 3
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+      required:
+        - title
+        - summary
+        - category
+        - durationMin
+        - suggestedRewardCents
+        - body
+        - quiz

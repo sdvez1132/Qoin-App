@@ -1,0 +1,86 @@
+{
+  "expo": {
+    "name": "Qoin Wealth",
+    "slug": "qoin-wealth",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "qoinwealth",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.qoinwealth.app",
+      "buildNumber": "18",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Qoin Wealth uses your camera so your child can take a photo to prove a task is complete.",
+        "NSPhotoLibraryUsageDescription": "Qoin Wealth accesses your photo library so your child can upload a task completion photo.",
+        "NSFaceIDUsageDescription": "Qoin Wealth uses Face ID so parents can switch to parent mode quickly and securely.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.qoinwealth.app",
+      "versionCode": 5,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#F0FDF9"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F0FDF9"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Qoin Wealth accesses your photo library so your child can upload a task completion photo.",
+          "cameraPermission": "Qoin Wealth uses your camera so your child can take a photo to prove a task is complete."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#10B981",
+          "sounds": []
+        }
+      ],
+      "expo-local-authentication",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0241afea-6527-4cba-9d6f-b17491eb3917"
+      }
+    },
+    "owner": "getqoinveasna"
+  }
+}
