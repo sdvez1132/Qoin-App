@@ -51,10 +51,10 @@ Thank you for raising money-smart kids with Qoin Wealth! If you enjoy the app, a
 | Field | Value |
 |---|---|
 | Version name | 1.0.1 |
-| Version code | 5 (the prior EAS build used code 4 for version 1.0.0; set in `app.json`) |
-| Prior Android build | Version 1.0.0, code 4, Expo SDK 54; do not use for this 1.0.1 release |
-| Uploaded | Not yet. Replit Expo Launch doesn't publish to Google Play. |
-| Status | Listing package prepared; Android App Bundle and Play submission are still needed |
+| Version code | 6 — Android release builds use R8 minification and resource shrinking |
+| Status | Source prepared; new production bundle, Play DEX scores and Android device checks pending |
+| Prior candidate | 1.0.1 (5) uploaded to Google Play; Play reported 2% obfuscation, below 25%. Not confirmed live. |
+| Last confirmed public version | 1.0.0 (4) |
 | Listing package | `generated-artifacts/google-play-release/` (ZIP: `generated-artifacts/Qoin-Wealth-Google-Play-1.0.1.zip`) |
 
 **Release notes (403 of 500 characters)**
@@ -87,5 +87,5 @@ What’s new in Qoin Wealth 1.0.1:
 
 | Field | Value |
 |---|---|
-| Version code | 3 (as recorded in the project) |
-| Status | Live |
+| Version code | 3 (historical), then 4 (1.0.0) |
+| Status | Code 4 confirmed available on Google Play |
