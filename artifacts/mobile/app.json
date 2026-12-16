@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "com.qoinwealth.app",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#F0FDF9"

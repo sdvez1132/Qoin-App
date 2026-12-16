@@ -51,7 +51,8 @@ Thank you for raising money-smart kids with Qoin Wealth! If you enjoy the app, a
 | Field | Value |
 |---|---|
 | Version name | 1.0.1 |
-| Version code | 7 — use optimizing R8 rules and Android Gradle Plugin 8.12.3 |
+| Version code | 8 — pinned react-native-purchases 10.5.0. Its Android hybrid library 18.26.0 uses purchases-store-amazon 10.15.1, which removes the global `-dontoptimize` rule. Retains the optimizing R8 rules and Android Gradle Plugin 8.12.3. |
+| Build 7 | Expo bundle inspected: R8 8.12.22 reported 81.44% obfuscation, 81.50% shrinking and 0% optimization. RevenueCat's Amazon component 10.2.0 disabled optimization globally. |
 | Build 6 | Uploaded and saved in Play Console. Download size 24.6 MB versus 35.7 MB for code 5. Shrinking and obfuscation enabled, optimization disabled; R8 8.12.14 statistics unreliable. |
 | Status | Source prepared; new production bundle, Play DEX scores and Android device checks pending |
 | Prior candidate | 1.0.1 (5) uploaded to Google Play; Play reported 2% obfuscation, below 25%. Not confirmed live. |
