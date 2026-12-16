@@ -6,7 +6,8 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { setAuthTokenGetter, setBaseUrl } from "@workspace/api-client-react";
+import { configureLessonAuth } from "@/lib/lessonAuth";
+import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
@@ -36,10 +37,7 @@ if (apiDomain) {
   setBaseUrl(`https://${apiDomain}`);
 }
 
-const lessonsApiKey = process.env.EXPO_PUBLIC_LESSONS_API_KEY;
-if (lessonsApiKey) {
-  setAuthTokenGetter(() => lessonsApiKey);
-}
+configureLessonAuth();
 
 function RootLayoutNav() {
   const scheme = useColorScheme();

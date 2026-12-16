@@ -37,9 +37,12 @@ paths:
         Verifies the caller's RevenueCat entitlement server-side and returns a
         short-lived HMAC-signed session token. The token embeds the verified
         rcAppUserId and subscription tier. Clients must include this token in
-        subsequent AI generation requests. Requires the static bearer API key.
+        subsequent AI generation requests. Legacy clients provide the bearer key.
+        Android provides Google Play order IDs instead, verified against active
+        production subscriptions for this RevenueCat customer.
       security:
         - bearerAuth: []
+        - {} # Android authorization is verified from the request body.
       requestBody:
         required: true
         content:
@@ -90,12 +93,13 @@ paths:
       summary: Generate a personal finance lesson
       description: >
         Uses an AI model to produce a kid-friendly finance lesson at the
-        requested level. Requires both the static bearer API key and a valid
+        requested level. Legacy sessions also require the bearer key. All requests require a valid
         server-issued session token (obtained from POST /auth/rc-session).
         The session token proves the caller has an active subscription as
         verified server-side against RevenueCat.
       security:
         - bearerAuth: []
+        - {} # Android authorization is verified from the request body.
       requestBody:
         required: true
         content:
@@ -166,6 +170,15 @@ components:
     CreateRcSessionBody:
       type: object
       properties:
+        playOrderIds:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 256
+          description: Current Google Play transaction IDs for Android sessions only.
         rcAppUserId:
           type: string
           minLength: 1

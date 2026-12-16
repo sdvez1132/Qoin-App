@@ -1,4 +1,5 @@
 import { type RequestHandler } from "express";
+import { requireApiKey } from "./auth.js";
 import { verifySessionToken } from "../lib/sessionToken.js";
 
 declare global {
@@ -30,5 +31,7 @@ export const sessionGuard: RequestHandler = (req, res, next) => {
   }
 
   req.rcSession = { rcAppUserId: payload.rcAppUserId, tier: payload.tier };
-  next();
+  // Only a server-signed Play session can replace the legacy bearer check.
+  if (payload.source === "play") return next();
+  return requireApiKey(req, res, next);
 };

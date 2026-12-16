@@ -4,6 +4,7 @@ import { logger } from "./logger.js";
 interface TokenPayload {
   rcAppUserId: string;
   tier: "family" | "unlimited";
+  source?: "play"; // Absent on existing iOS sessions.
   iat: number;
   exp: number;
 }
@@ -33,6 +34,7 @@ function hmac(secret: string, data: string): string {
 export function createSessionToken(
   rcAppUserId: string,
   tier: "family" | "unlimited",
+  source?: "play",
 ): string {
   if (!SESSION_SECRET) {
     throw new Error("SESSION_SECRET is not configured");
@@ -41,6 +43,7 @@ export function createSessionToken(
   const payload: TokenPayload = {
     rcAppUserId,
     tier,
+    source,
     iat: now,
     exp: now + SESSION_TTL_SECONDS,
   };
@@ -81,7 +84,8 @@ export function verifySessionToken(token: string): TokenPayload | null {
   }
 
   const typed = payload as TokenPayload;
-  if (typed.exp < Math.floor(Date.now() / 1000)) return null;
+  if (typed.tier !== "family" && typed.tier !== "unlimited") return null;
+  if (typed.exp <= Math.floor(Date.now() / 1000)) return null;
 
   return typed;
 }

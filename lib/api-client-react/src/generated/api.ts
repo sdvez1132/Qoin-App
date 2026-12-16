@@ -5,28 +5,128 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   MutationFunction,
+  QueryFunction,
+  QueryKey,
   UseMutationOptions,
   UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult,
 } from "@tanstack/react-query";
-import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+
 import type {
   CreateRcSessionBody,
   ErrorResponse,
   GenerateLessonBody,
   GeneratedLesson,
+  HealthStatus,
   RcSessionResponse,
 } from "./api.schemas";
 
-export const createRcSession = (
+import { customFetch } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
+
+type AwaitedInput<T> = PromiseLike<T> | T;
+
+type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
+
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * Returns server health status
+ * @summary Health check
+ */
+export const getHealthCheckUrl = () => {
+  return `/api/healthz`;
+};
+
+export const healthCheck = async (
+  options?: RequestInit,
+): Promise<HealthStatus> => {
+  return customFetch<HealthStatus>(getHealthCheckUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getHealthCheckQueryKey = () => {
+  return [`/api/healthz`] as const;
+};
+
+export const getHealthCheckQueryOptions = <
+  TData = Awaited<ReturnType<typeof healthCheck>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof healthCheck>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getHealthCheckQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof healthCheck>>> = ({
+    signal,
+  }) => healthCheck({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof healthCheck>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type HealthCheckQueryResult = NonNullable<
+  Awaited<ReturnType<typeof healthCheck>>
+>;
+export type HealthCheckQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Health check
+ */
+
+export function useHealthCheck<
+  TData = Awaited<ReturnType<typeof healthCheck>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof healthCheck>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Verifies the caller's RevenueCat entitlement server-side and returns a short-lived HMAC-signed session token. The token embeds the verified rcAppUserId and subscription tier. Clients must include this token in subsequent AI generation requests. Legacy clients provide the bearer key. Android provides Google Play order IDs instead, verified against active production subscriptions for this RevenueCat customer.
+
+ * @summary Issue a server-signed session token
+ */
+export const getCreateRcSessionUrl = () => {
+  return `/api/auth/rc-session`;
+};
+
+export const createRcSession = async (
   createRcSessionBody: CreateRcSessionBody,
+  options?: RequestInit,
 ): Promise<RcSessionResponse> => {
-  return customFetch<RcSessionResponse>("/api/auth/rc-session", {
+  return customFetch<RcSessionResponse>(getCreateRcSessionUrl(), {
+    ...options,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...options?.headers },
     body: JSON.stringify(createRcSessionBody),
   });
 };
@@ -36,57 +136,85 @@ export const getCreateRcSessionMutationOptions = <
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    RcSessionResponse,
+    Awaited<ReturnType<typeof createRcSession>>,
     TError,
-    { data: CreateRcSessionBody },
+    { data: BodyType<CreateRcSessionBody> },
     TContext
   >;
+  request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  RcSessionResponse,
+  Awaited<ReturnType<typeof createRcSession>>,
   TError,
-  { data: CreateRcSessionBody },
+  { data: BodyType<CreateRcSessionBody> },
   TContext
 > => {
+  const mutationKey = ["createRcSession"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
   const mutationFn: MutationFunction<
-    RcSessionResponse,
-    { data: CreateRcSessionBody }
+    Awaited<ReturnType<typeof createRcSession>>,
+    { data: BodyType<CreateRcSessionBody> }
   > = (props) => {
-    const { data } = props;
-    return createRcSession(data);
+    const { data } = props ?? {};
+
+    return createRcSession(data, requestOptions);
   };
-  return { mutationFn, ...options?.mutation };
+
+  return { mutationFn, ...mutationOptions };
 };
 
-export type CreateRcSessionMutationResult = RcSessionResponse;
-export type CreateRcSessionMutationBody = CreateRcSessionBody;
+export type CreateRcSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRcSession>>
+>;
+export type CreateRcSessionMutationBody = BodyType<CreateRcSessionBody>;
 export type CreateRcSessionMutationError = ErrorType<ErrorResponse>;
 
+/**
+ * @summary Issue a server-signed session token
+ */
 export const useCreateRcSession = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    RcSessionResponse,
+    Awaited<ReturnType<typeof createRcSession>>,
     TError,
-    { data: CreateRcSessionBody },
+    { data: BodyType<CreateRcSessionBody> },
     TContext
   >;
+  request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  RcSessionResponse,
+  Awaited<ReturnType<typeof createRcSession>>,
   TError,
-  { data: CreateRcSessionBody },
+  { data: BodyType<CreateRcSessionBody> },
   TContext
 > => {
-  const mutationOptions = getCreateRcSessionMutationOptions(options);
-  return useMutation(mutationOptions);
+  return useMutation(getCreateRcSessionMutationOptions(options));
 };
 
-export const generateLesson = (
+/**
+ * Uses an AI model to produce a kid-friendly finance lesson at the requested level. Legacy sessions also require the bearer key. All requests require a valid server-issued session token (obtained from POST /auth/rc-session). The session token proves the caller has an active subscription as verified server-side against RevenueCat.
+
+ * @summary Generate a personal finance lesson
+ */
+export const getGenerateLessonUrl = () => {
+  return `/api/lessons/generate`;
+};
+
+export const generateLesson = async (
   generateLessonBody: GenerateLessonBody,
+  options?: RequestInit,
 ): Promise<GeneratedLesson> => {
-  return customFetch<GeneratedLesson>("/api/lessons/generate", {
+  return customFetch<GeneratedLesson>(getGenerateLessonUrl(), {
+    ...options,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...options?.headers },
     body: JSON.stringify(generateLessonBody),
   });
 };
@@ -96,51 +224,64 @@ export const getGenerateLessonMutationOptions = <
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    GeneratedLesson,
+    Awaited<ReturnType<typeof generateLesson>>,
     TError,
-    { data: GenerateLessonBody },
+    { data: BodyType<GenerateLessonBody> },
     TContext
   >;
+  request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  GeneratedLesson,
+  Awaited<ReturnType<typeof generateLesson>>,
   TError,
-  { data: GenerateLessonBody },
+  { data: BodyType<GenerateLessonBody> },
   TContext
 > => {
+  const mutationKey = ["generateLesson"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
   const mutationFn: MutationFunction<
-    GeneratedLesson,
-    { data: GenerateLessonBody }
+    Awaited<ReturnType<typeof generateLesson>>,
+    { data: BodyType<GenerateLessonBody> }
   > = (props) => {
-    const { data } = props;
-    return generateLesson(data);
+    const { data } = props ?? {};
+
+    return generateLesson(data, requestOptions);
   };
-  return { mutationFn, ...options?.mutation };
+
+  return { mutationFn, ...mutationOptions };
 };
 
-export type GenerateLessonMutationResult = GeneratedLesson;
-export type GenerateLessonMutationBody = GenerateLessonBody;
+export type GenerateLessonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateLesson>>
+>;
+export type GenerateLessonMutationBody = BodyType<GenerateLessonBody>;
 export type GenerateLessonMutationError = ErrorType<ErrorResponse>;
 
+/**
+ * @summary Generate a personal finance lesson
+ */
 export const useGenerateLesson = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    GeneratedLesson,
+    Awaited<ReturnType<typeof generateLesson>>,
     TError,
-    { data: GenerateLessonBody },
+    { data: BodyType<GenerateLessonBody> },
     TContext
   >;
+  request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  GeneratedLesson,
+  Awaited<ReturnType<typeof generateLesson>>,
   TError,
-  { data: GenerateLessonBody },
+  { data: BodyType<GenerateLessonBody> },
   TContext
 > => {
-  const mutationOptions = getGenerateLessonMutationOptions(options);
-  return useMutation(mutationOptions);
-};
-
-export const healthCheck = (): Promise<{ status: string }> => {
-  return customFetch<{ status: string }>("/api/healthz", { method: "GET" });
+  return useMutation(getGenerateLessonMutationOptions(options));
 };

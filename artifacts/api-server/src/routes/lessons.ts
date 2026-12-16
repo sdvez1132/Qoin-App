@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { GenerateLessonBody, GenerateLessonResponse } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
-import { requireApiKey } from "../middlewares/auth.js";
 import { sessionGuard } from "../middlewares/sessionGuard.js";
 import { generateRateLimit } from "../middlewares/rateLimit.js";
 import { dailyCapGuard } from "../middlewares/dailyCap.js";
@@ -17,7 +16,7 @@ const LEVEL_GUIDE: Record<number, string> = {
   5: "Level 5 — Budgeting & investing basics: planning an allowance, what a stock is, diversification in plain words.",
 };
 
-router.post("/lessons/generate", requireApiKey, sessionGuard, generateRateLimit, dailyCapGuard, childDailyCapGuard, async (req, res, next) => {
+router.post("/lessons/generate", sessionGuard, generateRateLimit, dailyCapGuard, childDailyCapGuard, async (req, res, next) => {
   try {
     const body = GenerateLessonBody.parse(req.body);
     const completed = body.completedTitles ?? [];

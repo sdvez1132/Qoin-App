@@ -5,12 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RcSessionResponseTier } from "./rcSessionResponseTier";
 
 export interface RcSessionResponse {
   /** Short-lived HMAC-signed token embedding the verified rcAppUserId and tier. */
   sessionToken: string;
   /** The verified subscription tier. */
-  tier: "family" | "unlimited";
+  tier: RcSessionResponseTier;
   /** TTL of the session token in seconds. */
   expiresInSeconds: number;
 }

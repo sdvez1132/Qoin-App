@@ -16,29 +16,47 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Issue a server-signed session token
- * @summary Create RC session
+ * Verifies the caller's RevenueCat entitlement server-side and returns a short-lived HMAC-signed session token. The token embeds the verified rcAppUserId and subscription tier. Clients must include this token in subsequent AI generation requests. Legacy clients provide the bearer key. Android provides Google Play order IDs instead, verified against active production subscriptions for this RevenueCat customer.
+
+ * @summary Issue a server-signed session token
  */
+export const createRcSessionBodyPlayOrderIdsItemMax = 256;
+
+export const createRcSessionBodyPlayOrderIdsMax = 8;
+
+export const createRcSessionBodyRcAppUserIdMax = 256;
+
 export const CreateRcSessionBody = zod.object({
+  playOrderIds: zod
+    .array(zod.string().min(1).max(createRcSessionBodyPlayOrderIdsItemMax))
+    .min(1)
+    .max(createRcSessionBodyPlayOrderIdsMax)
+    .optional()
+    .describe("Current Google Play transaction IDs for Android sessions only."),
   rcAppUserId: zod
     .string()
     .min(1)
-    .max(256)
+    .max(createRcSessionBodyRcAppUserIdMax)
     .describe("RevenueCat App User ID of the caller."),
 });
 
-export const RcSessionResponse = zod.object({
+export const CreateRcSessionResponse = zod.object({
   sessionToken: zod
     .string()
     .describe(
       "Short-lived HMAC-signed token embedding the verified rcAppUserId and tier.",
     ),
-  tier: zod.enum(["family", "unlimited"]).describe("The verified subscription tier."),
-  expiresInSeconds: zod.number().describe("TTL of the session token in seconds."),
+  tier: zod
+    .enum(["family", "unlimited"])
+    .describe("The verified subscription tier."),
+  expiresInSeconds: zod
+    .number()
+    .describe("TTL of the session token in seconds."),
 });
 
 /**
- * Uses an AI model to produce a kid-friendly finance lesson at the requested level.
+ * Uses an AI model to produce a kid-friendly finance lesson at the requested level. Legacy sessions also require the bearer key. All requests require a valid server-issued session token (obtained from POST /auth/rc-session). The session token proves the caller has an active subscription as verified server-side against RevenueCat.
+
  * @summary Generate a personal finance lesson
  */
 export const generateLessonBodyChildNameMax = 40;
@@ -56,7 +74,7 @@ export const GenerateLessonBody = zod.object({
   sessionToken: zod
     .string()
     .describe(
-      "Server-issued session token from POST /auth/rc-session proving active subscription.",
+      "Server-issued session token from POST \/auth\/rc-session proving active subscription.",
     ),
   childName: zod
     .string()

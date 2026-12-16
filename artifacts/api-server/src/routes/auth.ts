@@ -1,11 +1,15 @@
 import { Router, type IRouter } from "express";
-import { z } from "zod";
+import { SessionRequestSchema } from "@workspace/api-zod";
 import {
   listEntitlements,
+  listSubscriptions,
   listCustomerActiveEntitlements,
 } from "@replit/revenuecat-sdk";
 import { requireApiKey } from "../middlewares/auth.js";
-import { sessionRateLimit, sessionPerUserRateLimit } from "../middlewares/rateLimit.js";
+import {
+  sessionRateLimit,
+  sessionPerUserRateLimit,
+} from "../middlewares/rateLimit.js";
 import { createSessionToken } from "../lib/sessionToken.js";
 import { getUncachableRevenueCatClient } from "../lib/revenuecat.js";
 import { logger } from "../lib/logger.js";
@@ -24,14 +28,8 @@ const ENTITLEMENT_UNLIMITED = "unlimited";
 const PROJECT_ID = process.env.REVENUECAT_PROJECT_ID;
 
 if (!PROJECT_ID) {
-  logger.error(
-    "REVENUECAT_PROJECT_ID is not set — session issuance will fail",
-  );
+  logger.error("REVENUECAT_PROJECT_ID is not set — session issuance will fail");
 }
-
-const SessionRequestBody = z.object({
-  rcAppUserId: z.string().min(1).max(256),
-});
 
 let entitlementIdToLookupKey: Map<string, string> | null = null;
 let entitlementCacheBuiltAt = 0;
@@ -101,38 +99,80 @@ async function fetchEntitlementTierForCustomer(
   return null;
 }
 
-router.post("/auth/rc-session", requireApiKey, sessionRateLimit, sessionPerUserRateLimit, async (req, res, next) => {
-  try {
-    const parsed = SessionRequestBody.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ message: "Invalid request body" });
-      return;
+// Do not accept a customer ID or client-declared tier alone. The order must
+// belong to this customer and grant the requested access in production.
+async function playTier(
+  customer: string,
+  orders: string[],
+): Promise<AllowedTier | null> {
+  if (!PROJECT_ID) throw new Error("RevenueCat project not configured");
+  const result = await listSubscriptions({
+    client: await getUncachableRevenueCatClient(),
+    path: { project_id: PROJECT_ID, customer_id: customer },
+    query: { environment: "production", limit: 100 },
+  });
+  if (!result.data) return null;
+  let family = false;
+  for (const sub of result.data.items) {
+    if (
+      sub.store !== "play_store" ||
+      sub.environment !== "production" ||
+      !sub.gives_access ||
+      !orders.includes(sub.store_subscription_identifier)
+    )
+      continue;
+    for (const entitlement of sub.entitlements.items) {
+      if (entitlement.lookup_key === ENTITLEMENT_UNLIMITED) return "unlimited";
+      if (entitlement.lookup_key === ENTITLEMENT_FAMILY) family = true;
     }
-
-    const { rcAppUserId } = parsed.data;
-
-    const tier = await fetchEntitlementTierForCustomer(rcAppUserId);
-
-    if (!tier) {
-      req.log.info(
-        { rcAppUserId },
-        "Session denied — no active AI lesson entitlement",
-      );
-      res.status(403).json({ message: "Active subscription required" });
-      return;
-    }
-
-    const sessionToken = createSessionToken(rcAppUserId, tier);
-
-    req.log.info({ rcAppUserId, tier }, "Session token issued");
-    res.json({
-      sessionToken,
-      tier,
-      expiresInSeconds: 3600,
-    });
-  } catch (err) {
-    next(err);
   }
-});
+  return family ? "family" : null;
+}
+
+router.post(
+  "/auth/rc-session",
+  (req, res, next) => {
+    if (req.body?.playOrderIds !== undefined) return next();
+    return requireApiKey(req, res, next);
+  },
+  sessionRateLimit,
+  sessionPerUserRateLimit,
+  async (req, res, next) => {
+    try {
+      const parsed = SessionRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ message: "Invalid request body" });
+        return;
+      }
+
+      const { rcAppUserId, playOrderIds } = parsed.data;
+
+      const tier = playOrderIds
+        ? await playTier(rcAppUserId, playOrderIds)
+        : await fetchEntitlementTierForCustomer(rcAppUserId);
+
+      if (!tier) {
+        req.log.info({}, "Session denied — no active AI lesson entitlement");
+        res.status(403).json({ message: "Active subscription required" });
+        return;
+      }
+
+      const sessionToken = createSessionToken(
+        rcAppUserId,
+        tier,
+        playOrderIds ? "play" : undefined,
+      );
+
+      req.log.info({ tier }, "Session token issued");
+      res.set("Cache-Control", "no-store").json({
+        sessionToken,
+        tier,
+        expiresInSeconds: 3600,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 export default router;

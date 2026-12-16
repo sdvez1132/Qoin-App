@@ -308,7 +308,7 @@ function GenerateRow({ child }: { child: Child }) {
   const app = useApp();
   const router = useRouter();
   const { tier } = useSubscription();
-  const { sessionToken, isLoading: sessionLoading } = useRcSession();
+  const { sessionToken, isLoading: sessionLoading, retrySession } = useRcSession();
   const generate = useGenerateLesson();
 
   const dailyLimit = TIER_AI_DAILY_LIMIT[tier];
@@ -358,12 +358,11 @@ function GenerateRow({ child }: { child: Child }) {
       return;
     }
     if (!sessionToken) {
-      Alert.alert(
-        "Not ready",
-        sessionLoading
-          ? "Verifying your subscription. Please try again in a moment."
-          : "No active subscription found. Please check your account.",
-      );
+      if (!sessionLoading) {
+        void retrySession().then(({ isError }) => {
+          if (isError) Alert.alert("Couldn’t verify subscription", "Check your connection or restore purchases, then try again.");
+        });
+      }
       return;
     }
     const level = Math.min(child.level, MAX_LEVEL);
@@ -411,11 +410,12 @@ function GenerateRow({ child }: { child: Child }) {
   const buttonLabel = () => {
     if (generate.isPending) return "Writing…";
     if (dailyLimit === 0) return "AI (upgrade)";
+    if (!sessionToken) return sessionLoading ? "Verifying…" : "Retry";
     if (remaining === null) return "Generate";
     return `Generate (${remaining} left)`;
   };
 
-  const buttonDisabled = generate.isPending || usedToday === null || (sessionToken === null && dailyLimit > 0);
+  const buttonDisabled = generate.isPending || usedToday === null || (sessionToken === null && dailyLimit > 0 && sessionLoading);
   const buttonMuted = dailyLimit === 0 || (remaining !== null && remaining <= 0);
 
   return (

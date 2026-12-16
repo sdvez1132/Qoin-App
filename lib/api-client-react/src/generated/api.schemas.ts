@@ -5,7 +5,6 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-
 export interface HealthStatus {
   status: string;
 }
@@ -16,6 +15,12 @@ export interface ErrorResponse {
 
 export interface CreateRcSessionBody {
   /**
+   * Current Google Play transaction IDs for Android sessions only.
+   * @minItems 1
+   * @maxItems 8
+   */
+  playOrderIds?: string[];
+  /**
    * RevenueCat App User ID of the caller.
    * @minLength 1
    * @maxLength 256
@@ -23,19 +28,28 @@ export interface CreateRcSessionBody {
   rcAppUserId: string;
 }
 
+/**
+ * The verified subscription tier.
+ */
+export type RcSessionResponseTier =
+  (typeof RcSessionResponseTier)[keyof typeof RcSessionResponseTier];
+
+export const RcSessionResponseTier = {
+  family: "family",
+  unlimited: "unlimited",
+} as const;
+
 export interface RcSessionResponse {
   /** Short-lived HMAC-signed token embedding the verified rcAppUserId and tier. */
   sessionToken: string;
   /** The verified subscription tier. */
-  tier: "family" | "unlimited";
+  tier: RcSessionResponseTier;
   /** TTL of the session token in seconds. */
   expiresInSeconds: number;
 }
 
 export interface GenerateLessonBody {
-  /**
-   * Server-issued session token from POST /auth/rc-session proving active subscription.
-   */
+  /** Server-issued session token from POST /auth/rc-session proving active subscription. */
   sessionToken: string;
   /**
    * First name of the child the lesson is for.

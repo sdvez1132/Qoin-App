@@ -4,7 +4,7 @@ import { logger } from "../lib/logger.js";
 const API_KEY = process.env.LESSONS_API_KEY;
 
 if (!API_KEY) {
-  logger.error("LESSONS_API_KEY is not set — all requests to the generate endpoint will be rejected");
+  logger.error("LESSONS_API_KEY is not set — legacy lesson requests will be rejected");
 }
 
 export const requireApiKey: RequestHandler = (req, res, next) => {

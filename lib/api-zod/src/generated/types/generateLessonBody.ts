@@ -7,9 +7,7 @@
  */
 
 export interface GenerateLessonBody {
-  /**
-   * Server-issued session token from POST /auth/rc-session proving active subscription.
-   */
+  /** Server-issued session token from POST /auth/rc-session proving active subscription. */
   sessionToken: string;
   /**
    * First name of the child the lesson is for.

@@ -111,7 +111,6 @@ function useSubscriptionContext() {
       console.log("[RC] Fetching customer info");
       const info = await Purchases.getCustomerInfo();
       console.log("[RC] Customer info received", {
-        userId: info.originalAppUserId,
         activeEntitlements: Object.keys(info.entitlements.active),
       });
       return info;
@@ -148,7 +147,6 @@ function useSubscriptionContext() {
       const { customerInfo } =
         await Purchases.purchasePackage(packageToPurchase);
       console.log("[RC] purchasePackage succeeded", {
-        userId: customerInfo.originalAppUserId,
         activeEntitlements: Object.keys(customerInfo.entitlements.active),
       });
       return customerInfo;

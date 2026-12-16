@@ -8,6 +8,12 @@
 
 export interface CreateRcSessionBody {
   /**
+   * Current Google Play transaction IDs for Android sessions only.
+   * @minItems 1
+   * @maxItems 8
+   */
+  playOrderIds?: string[];
+  /**
    * RevenueCat App User ID of the caller.
    * @minLength 1
    * @maxLength 256
