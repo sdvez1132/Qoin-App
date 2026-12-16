@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "com.qoinwealth.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#F0FDF9"
@@ -53,6 +53,7 @@
           }
         }
       ],
+      "./plugins/withAndroidOptimization",
       "expo-font",
       "expo-web-browser",
       [

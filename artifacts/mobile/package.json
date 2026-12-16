@@ -10,7 +10,7 @@
     "check:shadows": "node scripts/check-deprecated-shadows.mjs",
     "test:android:scroll-shadows": "maestro test .maestro/scroll-shadow-check.yaml",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --experimental-strip-types --test lib/invite.test.mjs lib/error-recovery.test.mjs scripts/check-release-shadow-warnings.test.cjs scripts/check-runtime-shadow-warnings.test.cjs"
+    "test": "node --experimental-strip-types --test scripts/android-optimization.test.cjs lib/invite.test.mjs lib/error-recovery.test.mjs scripts/check-release-shadow-warnings.test.cjs scripts/check-runtime-shadow-warnings.test.cjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

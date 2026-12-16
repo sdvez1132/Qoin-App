@@ -51,7 +51,8 @@ Thank you for raising money-smart kids with Qoin Wealth! If you enjoy the app, a
 | Field | Value |
 |---|---|
 | Version name | 1.0.1 |
-| Version code | 6 — Android release builds use R8 minification and resource shrinking |
+| Version code | 7 — use optimizing R8 rules and Android Gradle Plugin 8.12.3 |
+| Build 6 | Uploaded and saved in Play Console. Download size 24.6 MB versus 35.7 MB for code 5. Shrinking and obfuscation enabled, optimization disabled; R8 8.12.14 statistics unreliable. |
 | Status | Source prepared; new production bundle, Play DEX scores and Android device checks pending |
 | Prior candidate | 1.0.1 (5) uploaded to Google Play; Play reported 2% obfuscation, below 25%. Not confirmed live. |
 | Last confirmed public version | 1.0.0 (4) |
